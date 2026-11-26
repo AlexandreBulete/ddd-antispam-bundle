@@ -1,0 +1,24 @@
+{# Include once per page, after the forms, when reCAPTCHA v3 is enabled: on
+   submit, asks Google for a token for the form's purpose and puts it in its
+   hidden field. Nothing is loaded when reCAPTCHA is off. #}
+{% set site_key = antispam_recaptcha_site_key() %}
+{% if site_key %}
+    <script src="https://www.google.com/recaptcha/api.js?render={{ site_key|url_encode }}" async defer></script>
+    <script>
+        document.querySelectorAll('[data-antispam-recaptcha]').forEach((field) => {
+            const form = field.form;
+            form?.addEventListener('submit', (event) => {
+                if (field.value || typeof grecaptcha === 'undefined') {
+                    return;
+                }
+                event.preventDefault();
+                grecaptcha.ready(() => {
+                    grecaptcha.execute({{ site_key|json_encode|raw }}, { action: field.dataset.antispamRecaptcha }).then((token) => {
+                        field.value = token;
+                        form.requestSubmit ? form.requestSubmit() : form.submit();
+                    });
+                });
+            });
+        });
+    </script>
+{% endif %}
